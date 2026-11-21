@@ -30,6 +30,7 @@
 | 6 | Ensembles in depth | Added advanced model types (`oblique_random_forest`, `adaboost`), configured search spaces in `config.yaml`, and implemented Nadeau & Bengio's corrected paired t-test for statistical model comparison. |
 | 7 | Gradient boosting + evaluating with probabilities | Added Gradient Boosting, Hist Gradient Boosting, and Naive Bayes; expanded metrics (ROC-AUC selection metric, PR-AUC, F-beta, etc.) using out-of-fold probabilities; and automated run logging to `results/runs.csv`. |
 | 8 | Feature Selection & Corrected Resampling | Added model type `XGBoost`. feature selection as a learned step of the Pipeline: new VoteSelector class. |
+| 10 | Missing values and deployment | Configurable numeric imputers (`median`, `knn`, `iterative`, `random_forest`) + model persistence (`models/model.joblib`) and CLI inference (`predict.py`) |
 
 ## 1st commit task
 
@@ -272,3 +273,27 @@ The hardest assumption to find was the binary shape constraint tucked inside nes
 Out of the 2 runs that reach past all the target scores (AB and GB), GradientBoosting has the slightly better results. XGBoost also has the same winner score of 0.760 in ROC_AUC_ovr but its F1_macro is lower than the target.
 
 Within the 3-class COMPAS task, the "Medium" class is the hardest to predict since it's the class with the lowest f1-score, for every run, despite having more samples (support column) than class "High". This is because it sits in an ambiguous boundary zone between clear low and high recidivism risk, which often leads to higher confusion rates.
+
+# Week 10 - Missing values and deployment
+
+### Imputation and Corrected pair test
+
+The model chosen was Gradient Boosting (untuned, 5-fold CV) since it has been one of the models with the best metrics.
+
+| Imputer | Validation ROC-AUC |
+| :--- | :--- | 
+| Median | 0.723 |
+| Knn | 0.721 |
+| Iterative | 0.723 |
+| Random_forest | 0.721 |
+
+Corrected Paired Test (median vs. others):
+- median vs. knn: mean_diff = +0.0016, t = 0.92, p = 0.41
+- median vs. iterative: mean_diff = -0.0002, t = -0.23, p = 0.83
+- median vs. random_forest: mean_diff = +0.0019, t = 0.66, p = 0.55
+
+Because all p-values are well above 0.05, none of the model-based imputers provide a statistically significant improvement over median, mainly because the numeric features carry weak mutual correlation and missingness flags already preserve the MNAR signal. Keeping median is the best choice since it ties for the top ROC-AUC (~0.723) while being faster and simpler in production.
+
+### Predicting new data
+ 
+The predictions.csv shows 20 lines each with the respective id, probability and final prediciton. 16 of the the 20 were predicted "0", meaning it predicted 16 of the the 20 people did not reoffend within 2 years.

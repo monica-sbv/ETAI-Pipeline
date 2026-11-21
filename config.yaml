@@ -66,17 +66,24 @@ preprocessing:
 
   random_state: 42
   imputation:
-    numeric_strategy: "median"     # applies to age, juv_fel_count, juv_misd_count, juv_other_count, priors_count
+    numeric_strategy: "random_forest"      # applies to age, juv_fel_count, juv_misd_count, juv_other_count, priors_count
+    # median | knn | iterative | random_forest
     categorical_strategy: "most_frequent"
+    n_neighbors: 5
+    max_iter: 10
+    n_estimators: 50
+    # for knn: n_neighbors: 5
+    # for iterative or random_forest: max_iter: 10
+    # for random_forest: n_estimators: 50
 
 model:
-  type: "xgboost"   # decision_tree, logistic_regression, random_forest, dummy, oblique_random_forest, adaboost, gradient_boosting, hist_gradient_boosting, naive_bayes
+  type: "gradient_boosting"   # decision_tree, logistic_regression, random_forest, dummy, oblique_random_forest, adaboost, gradient_boosting, hist_gradient_boosting, naive_bayes
   params:
-    n_estimators: 300
+    n_estimators: 200
     learning_rate: 0.05
-    max_depth: 4
+    max_depth: 3
     random_state: 42
-    n_jobs: -1
+    subsample: 0.7
 
   # scale_pos_weight = negatives / positives, about 1.2 here).
 
@@ -95,7 +102,7 @@ model:
 # Learned step between preprocessing and the model: keeps the features that at least
 # min_votes of three models (random forest, gradient boosting, L1 logistic regression) choose.
 feature_selection:
-  enabled: false
+  enabled: true
   min_votes: 2                                      # 1 (keep almost all) .. 3 (keep only unanimous)
   random_state: 42
   search_space:                                     # tuned together with the model when tuning is on
@@ -152,4 +159,5 @@ tuning:
 
 output:
   results_dir: "results"   # each run's full report is saved here as a timestamped .txt file
+  model_path: "models/model.joblib"   # the final fitted pipeline, used by predict.py (overwritten each run)
   scoreboard: "results/runs.csv"   # one row per run; delete it when the data, cleaning or folds change

@@ -69,10 +69,13 @@ def main():
     n_jobs = cv_config.get("n_jobs", 1)
     selection_config = config.get("feature_selection") or {}
     selection_enabled = selection_config.get("enabled", False)
+    anomaly_config = config.get("anomaly") or {}
+    anomaly_method = anomaly_config.get("method", "none")
     print(f"Model: {model_type}   |   selection metric: {selection_metric}   |   "
           f"{cv_config['n_splits']}-fold CV   |   feature selection: "
           f"{'min_votes ' + str(selection_config.get('min_votes', 2)) if selection_enabled else 'off'}   |   "
-          f"numeric imputer: {config['preprocessing'].get('imputation', {}).get('numeric_strategy', 'median')}")
+          f"numeric imputer: {config['preprocessing'].get('imputation', {}).get('numeric_strategy', 'median')}   |   "
+          f"anomaly score: {anomaly_method}")
     print(f"Data:  {len(X_dev)} development rows   |   {len(X_test)} test rows locked away (not used)")
 
     cache_dir = tempfile.mkdtemp(prefix="pipeline_cache_")       # deleted at the end of the run
@@ -138,6 +141,8 @@ def main():
     refit = f"Final model: {model_type} refit on all {len(X_dev)} development rows."
     if selection_enabled:
         all_features = pipeline.named_steps["prep"].get_feature_names_out()
+        if "anomaly" in pipeline.named_steps:
+            all_features = pipeline.named_steps["anomaly"].get_feature_names_out(all_features)
         kept = pipeline.named_steps["select"].get_feature_names_out(all_features)
         refit += f"\nFeatures kept: {len(kept)} of {len(all_features)}: {', '.join(kept)}"
     report += "\n" + refit + "\n"
@@ -145,6 +150,7 @@ def main():
     row = {"run": run, "data": config["data"]["path"], "model": model_type, "tuned": tuning_enabled,
             "encoder": config["preprocessing"]["encoder"], "scaler": config["preprocessing"]["scaler"],
             "imputer": config["preprocessing"].get("imputation", {}).get("numeric_strategy", "median"),
+            "anomaly": anomaly_method,
             "feature_selection": (f"min_votes {pipeline.named_steps['select'].min_votes}" if selection_enabled else "off"),
             "params": str(config["model"].get("params")), "tuned_params": str(study.best_params) if tuning_enabled else "",
             "metric": selection_metric, "mean": final_scores["validation"].mean(),

@@ -297,3 +297,11 @@ Because all p-values are well above 0.05, none of the model-based imputers provi
 ### Predicting new data
  
 The predictions.csv shows 20 lines each with the respective id, probability and final prediciton. 16 of the the 20 were predicted "0", meaning it predicted 16 of the the 20 people did not reoffend within 2 years.
+
+# Week 11 - Outliers
+
+Guess: anomaly score will not improve the model that much.
+
+After running the same model with the 3 different methods, I observed that the scores of each run in the scoreboard were exactly the same. This means that the algorithm didn't think that the outlier column added was relevant to predict the target and removed it, making the final metrics the same exact value.
+
+So my guess was somewhat correct and somewhat wrong. The new outlier identifier process was not considered and important feature and the final scores of the selection metric decreased slightly (but need to take into account they were all with tuning off!).

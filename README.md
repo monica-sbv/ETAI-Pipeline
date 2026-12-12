@@ -305,3 +305,28 @@ Guess: anomaly score will not improve the model that much.
 After running the same model with the 3 different methods, I observed that the scores of each run in the scoreboard were exactly the same. This means that the algorithm didn't think that the outlier column added was relevant to predict the target and removed it, making the final metrics the same exact value.
 
 So my guess was somewhat correct and somewhat wrong. The new outlier identifier process was not considered and important feature and the final scores of the selection metric decreased slightly (but need to take into account they were all with tuning off!).
+
+# Week 13 - Explanability
+
+3 most important features by:
+| Order | Permutation importance | SHAP |
+| :---| :--- | :--- |
+| 1 | priors_per_adult_year (0.1487 ± 0.0330 ROC-AUC) | priors_per_adult_year 0.0888 mean SHAP |
+| 2 | age (0.0365 ± 0.0058 importance) | 0.0311 mean SHAP |
+| 3 | priors_count (0.0049 ± 0.0062 importance) | 0.0027 mean SHAP |
+
+![Rankings](explainability_images/rankings.png)
+
+The remaining features show 0.0000 permutaiton importance and are not kept in the final model's SHAP ranking.
+
+For person 2656 (lower risk, ~0.35), starting from the ~0.49 average risk, this person's predicted chance of reoffending is lower because they have a very low risk of priors per adult year (0,024) and are older (58). Both SHAP  (-0.099, -0.042) and LIME (-0.086, -0.047) point to lower risk, with LIME's local linear model predicting 0.37.
+
+![person 2656](explainability_images/person_2656.png)
+
+For person 9783 (higher risk, ~0.68), this person's predicted changeof reoffending is higher than the average risk because they have a high priors per adult year (1.0) and are younger (23). Both SHAP (+0.178, +0.011) and LIME (+0.204, +0.055) push risk upward, with LIME's local model also predicting 0.68.
+
+![person 9783](explainability_images/person_9783.png)
+
+They agree on top features and direction, but LIME's fidelity is only moderate for person 9783 (R squared = 0.66, making it useful as a rough local approximation, but still leaving a significant amount of local variation unexplained) and poor for person 2656 (R squared = 0.17), making SHAP more trustworthy overall.
+
+Also, LIME includes extra features (c_charge_degree_was_missing, juv_fel_count, etc) and gives larger shifts for age in person 9783 (+0.055 in LIME vs. +0.011 in SHAP), whereas SHAP keeps its main weight tightly concentrated on priors_per_adult_year.
